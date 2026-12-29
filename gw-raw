@@ -175,6 +175,6 @@ echo "Ripping raw data only"
 # Create dir based on name and rip within it
 mkdir "$raw_name"
 cd "$project_dir"
-rip A
+rip "${2:-A}"
 cd ..
 
