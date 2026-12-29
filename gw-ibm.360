@@ -4,6 +4,9 @@
 # gw diskdef: 		ibm.360
 # External tools:	mtools
 
+# We are using a 1.22MB drive, so we need to set double-stepping.
+export DSTEP="1"
+
 # Get project name
 name="$1"
 
@@ -50,5 +53,5 @@ function extract
 # Create dir based on name and rip within it
 mkdir -p "$name"
 cd "$name"
-rip B "c=0-39"
+rip A "c=0-39"
 cd ..

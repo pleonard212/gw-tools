@@ -51,5 +51,5 @@ function extract
 mkdir -p "$name"
 cd "$name"
 # Technically this is a single sided format, but will likely only ever be ripped in a double sided drive
-rip B "c=0-39"
+rip A "c=0-39"
 cd ..
