@@ -4,6 +4,9 @@
 # gw diskdef: 		ibm.160
 # External tools:	mtools
 
+# We are using a 1.2MB drive, so we need to set double-stepping.
+export DSTEP="1"
+
 # Get project name
 name="$1"
 

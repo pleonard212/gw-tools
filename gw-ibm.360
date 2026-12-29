@@ -4,7 +4,7 @@
 # gw diskdef: 		ibm.360
 # External tools:	mtools
 
-# We are using a 1.22MB drive, so we need to set double-stepping.
+# We are using a 1.2MB drive, so we need to set double-stepping.
 export DSTEP="1"
 
 # Get project name
