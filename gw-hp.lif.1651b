@@ -57,5 +57,5 @@ function extract
 # Create dir based on name and rip within it
 mkdir -p "$name"
 cd "$name"
-rip A "c=0-79"
+rip B "c=0-79"
 cd ..

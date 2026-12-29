@@ -4,6 +4,9 @@
 # gw diskdef: 		hp.lif.33dd
 # External tools:	hpdir (https://www.hp9845.net/9845/projects/hpdir/)
 
+# We are using a 1.2MB drive, so we need to set double-stepping.
+export DSTEP="1"
+
 # Get project name
 name="$1"
 
@@ -57,5 +60,5 @@ function extract
 # Create dir based on name and rip within it
 mkdir -p "$name"
 cd "$name"
-rip B "c=0-39"
+rip A "c=0-39"
 cd ..

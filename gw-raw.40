@@ -2,6 +2,9 @@
 
 # Format: 		Raw rip alias for 40 track drives
 
+# We are using a 1.2MB drive, so we need to set double-stepping.
+export DSTEP="1"
+
 # Get project name
 name="$1"
 
@@ -17,5 +20,5 @@ source "$parent" "$name" "source"
 # Create dir based on name and rip within it
 mkdir -p "$name"
 cd "$name"
-rip B "c=0-39:h=0-1"
+rip A "c=0-39:h=0-1"
 cd ..

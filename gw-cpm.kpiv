@@ -4,6 +4,9 @@
 # gw diskdef: 		kaypro.iv
 # External tools:	cpmtools (https://github.com/lipro-cpm4l/cpmtools)
 
+# We are using a 1.2MB drive, so we need to set double-stepping.
+export DSTEP="1"
+
 # Get project name
 name="$1"
 
@@ -65,5 +68,6 @@ function extract # 1-Nothing
 # Create dir based on name and rip within it
 mkdir -p "$name"
 cd "$name"
-rip B "h=0-1"
+# Avoid gw default of 82 tracks going to 162 tracks via doublestepping  which would be no good
+rip A "c=0-39:h=0-1"
 cd ..
