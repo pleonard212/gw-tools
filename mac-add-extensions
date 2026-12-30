@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Copy extracted Mac files and  add modern extensions.
+
+Reads the Type and Creator codes kept in AppleDouble "._" files and copies each
+recognized file to a separate folder.
+"""
+import argparse, csv, os, shutil, struct, sys
+from collections import Counter
+
+SLASH = '\u2215'  # surrogate for "/" in Mac names which luckily is not a MacRoman character
+SAME = {'jpg': {'jpeg'}, 'tif': {'tiff'}, 'pict': {'pct', 'pic'}, 'aiff': {'aif'},
+        'html': {'htm'}, 'mpg': {'mpeg'}, 'mid': {'midi'}, 'mac': {'pntg'}}
+TEXTUAL = {'c', 'h', 'p', 'pas', 'asm', 'r', 'html', 'htm', 'hqx', 'ps', 'eps', 'csv',
+           'tex', 'uu', 'me', 'doc', 'log', 'rtf', 'xml', 'bas', 'cpp', 'f'}
+
+
+def signature_ok(ext, d):
+    """True/False if the contents do/don't fit ext, None if there is no test."""
+    tests = {
+        'tif': d[:4] in (b'II*\0', b'MM\0*'),
+        'gif': d[:4] == b'GIF8',
+        'jpg': d[:3] == b'\xff\xd8\xff',
+        'png': d[:4] == b'\x89PNG',
+        'bmp': d[:2] == b'BM',
+        'pcx': d[:1] == b'\x0a',
+        'eps': d[:2] == b'%!' or d[:4] == b'\xc5\xd0\xd3\xc6',
+        'psd': d[:4] == b'8BPS',
+        'pdf': b'%PDF' in d[:1024],
+        'rtf': d[:5] == b'{\\rtf',
+        'aiff': d[:4] == b'FORM' and d[8:12] == b'AIFF',
+        'aifc': d[:4] == b'FORM' and d[8:12] == b'AIFC',
+        'wav': d[:4] == b'RIFF' and d[8:12] == b'WAVE',
+        'avi': d[:4] == b'RIFF' and d[8:12] == b'AVI ',
+        'mid': d[:4] == b'MThd',
+        'zip': d[:2] == b'PK',
+        'sit': d[:4] == b'SIT!' or d[:7] == b'StuffIt',
+        # PICT: 512-byte header, size, bounds, then a version 1 or 2 opcode
+        'pict': d[522:524] == b'\x11\x01' or d[522:526] == b'\x00\x11\x02\xff',
+        # Older QuickTime movies have an index in the resource fork and won't play as is
+        'mov': b'moov' in d,
+    }
+    return tests.get(ext)
+
+
+def read_appledouble(path):
+    """Return (type, creator, original name) from a "._" file."""
+    with open(path, 'rb') as f:
+        b = f.read()
+    if b[:4] != b'\x00\x05\x16\x07':
+        raise ValueError('not AppleDouble')
+    typ = cre = name = None
+    for i in range(struct.unpack('>H', b[24:26])[0]):
+        kind, off, size = struct.unpack('>III', b[26 + 12 * i:38 + 12 * i])
+        if kind == 9:
+            typ, cre = (b[o:o + 4].decode('mac_roman') for o in (off, off + 4))
+        elif kind == 3:
+            name = b[off:off + size].decode('utf-8', 'replace')
+    return typ, cre, name
+
+
+def load_types(path):
+    table = {}
+    with open(path, encoding='utf-8') as f:
+        for n, line in enumerate(f, 1):
+            if line.startswith('#') or not line.strip():
+                continue
+            cols = line.rstrip('\n').split('\t')
+            if len(cols) < 3:
+                sys.exit(f'{path}:{n}: expected tab-separated Type, Creator, extension')
+            code = [c.replace('_', ' ') for c in cols[:2]]
+            table[code[0], code[1]] = cols[2]
+    return table
+
+
+def nice_name(host, original):
+    """Put slashes back (as a look-alike) if that is all cp2 changed."""
+    if original and '/' in original and original.replace('/', '_') == host:
+        return original.replace('/', SLASH)
+    return host
+
+
+def add_ext(name, ext):
+    old = name.rpartition('.')[2].lower() if '.' in name else ''
+    if old == ext or old in SAME.get(ext, ()) or (ext == 'txt' and old in TEXTUAL):
+        return name
+    return f'{name}.{ext}'
+
+
+def main():
+    here = os.path.dirname(os.path.realpath(__file__))
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('source', help='folder made by a gw-mac script, such as my-disk/my-disk-files')
+    p.add_argument('dest', nargs='?', help='new folder for the copies (default: SOURCE-readable)')
+    p.add_argument('-n', '--dry-run', action='store_true', help='only show what would be done')
+    p.add_argument('-t', '--convert-text', action='store_true',
+                   help='also convert .txt copies from MacRoman/CR to UTF-8/LF')
+    p.add_argument('--types', default=os.path.join(here, 'mac-types.tsv'), help='Type/Creator table to use')
+    a = p.parse_args()
+    src = os.path.normpath(a.source)
+    dest = os.path.normpath(a.dest or src + '-readable')
+    if not os.path.isdir(src):
+        sys.exit(f'{src}: no such folder')
+    if os.path.lexists(dest) and not a.dry_run:
+        sys.exit(f'{dest} already exists, not touching it')
+    if os.path.commonpath([os.path.realpath(src), os.path.realpath(dest)]) == os.path.realpath(src):
+        sys.exit('the new folder must be outside the source folder')
+    table = load_types(a.types)
+
+    report, used, unknown = [], set(), Counter()
+    for folder, dirs, files in os.walk(src):
+        dirs.sort()
+        have = set(files)
+        for host in sorted(files):
+            if host.startswith('._') and host[2:] in have:
+                continue
+            path = os.path.join(folder, host)
+            rel = os.path.relpath(path, src)
+            typ = cre = original = None
+            new = ''
+            if '._' + host not in have:
+                status = 'skipped: no ._ file'
+            else:
+                try:
+                    typ, cre, original = read_appledouble(os.path.join(folder, '._' + host))
+                except (ValueError, struct.error):
+                    status = 'skipped: unreadable ._ file'
+                else:
+                    ext = table.get((typ, cre)) or table.get((typ, '*'))
+                    with open(path, 'rb') as f:
+                        data = f.read()
+                    if not data:
+                        status = 'skipped: resource fork only'
+                    elif not ext:
+                        status = 'skipped: type not in table'
+                        unknown[typ, cre] += 1
+                    elif signature_ok(ext, data) is False:
+                        status = f'skipped: contents do not look like .{ext}'
+                    else:
+                        base = add_ext(nice_name(host, original), ext)
+                        stem, dot, tail = base.rpartition('.')
+                        out, k = os.path.join(os.path.relpath(folder, src), base), 2
+                        while os.path.normpath(out).casefold() in used:
+                            out = os.path.join(os.path.relpath(folder, src), f'{stem} ({k}){dot}{tail}')
+                            k += 1
+                        new = os.path.normpath(out)
+                        used.add(new.casefold())
+                        status = 'copied'
+                        text = a.convert_text and base.lower().endswith('.txt')
+                        if text:
+                            status = 'copied, text converted'
+                            data = data.decode('mac_roman').replace('\r\n', '\n').replace('\r', '\n').encode()
+                        if not a.dry_run:
+                            target = os.path.join(dest, new)
+                            os.makedirs(os.path.dirname(target), exist_ok=True)
+                            with open(target, 'xb') as f:
+                                f.write(data)
+                            shutil.copystat(path, target)
+            report.append((rel, typ or '', cre or '', new, status))
+
+    for rel, typ, cre, new, status in report:
+        print(f'[{typ:4}/{cre:4}] {rel} -> {new}' if new else f'[{typ:4}/{cre:4}] {rel} ({status})')
+    if not a.dry_run:
+        os.makedirs(dest, exist_ok=True)
+        with open(dest + '.tsv', 'w', encoding='utf-8', newline='') as f:
+            w = csv.writer(f, delimiter='\t', lineterminator='\n')
+            w.writerow(('original', 'type', 'creator', 'copy', 'status'))
+            w.writerows(report)
+    done = sum(1 for r in report if r[3])
+    print(f'\n{done} of {len(report)} files ' + ('would be copied' if a.dry_run else f'copied to {dest}'))
+    if unknown:
+        print('Types not in the table: ' + ', '.join(f'{t}/{c} ({n})' for (t, c), n in unknown.most_common()))
+
+
+if __name__ == '__main__':
+    main()
