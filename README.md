@@ -90,6 +90,9 @@ have a double sided drive.*
 |IBM 5.25in DSHD 1.2MB    | `gw-ibm.1200`               |
 |IBM 3.5in DSFD 720KB     | `gw-ibm.720`                |
 |IBM 3.5in DSHD 1.44MB    | `gw-ibm.1440`               |
+|Mac 3.5in SSDD 400KB     | `gw-mac.400`                |
+|Mac 3.5in DSDD 800KB     | `gw-mac.800`                |
+|Mac 3.5in DSHD 1.44MB    | `gw-mac.1440`               |
 |IBM 3740 8in CP/M        | `gw-cpm.3740`               |
 |Jonos Ltd 3.5in SSDD     | `gw-jonos.35`               |
 |HP LIF 33 Track DD       | `gw-hp.lif.33dd`            |
