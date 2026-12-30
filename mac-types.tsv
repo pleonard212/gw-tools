@@ -1,0 +1,53 @@
+# Macintosh Type/Creator codes mapped to file extensions.
+# "_" means space; "*" matches any Creator.
+# An exact Creator is weighted higher than a wildcard match.
+#TYPE   CREATOR EXT	DESCRIPTION
+TEXT	*	txt	Plain text
+ttro	*	txt	Read-only text (TeachText/SimpleText)
+PICT	*	pict	QuickDraw picture
+TIFF	*	tif	TIFF image
+EPSF	*	eps	Encapsulated PostScript
+EPSP	*	eps	Encapsulated PostScript, PC format
+GIFf	*	gif	GIF image
+GIF_	*	gif	GIF image
+JPEG	*	jpg	JPEG image
+JFIF	*	jpg	JPEG image
+PNGf	*	png	PNG image
+PNG_	*	png	PNG image
+BMP_	*	bmp	Windows bitmap
+BMPp	*	bmp	Windows bitmap
+PCX_	*	pcx	PCX image
+TPIC	*	tga	Targa image
+PNTG	*	mac	MacPaint (ImageMagick expects .mac)
+8BPS	*	psd	Photoshop
+8BIM	*	psd	Photoshop 2.x
+PDF_	*	pdf	PDF
+RTF_	*	rtf	Rich Text Format
+HTML	*	html	Web page
+WDBN	*	doc	Microsoft Word 3-5
+W6BN	*	doc	Microsoft Word 6/95
+W8BN	*	doc	Microsoft Word 97-2004
+XLS_	XCEL	xls	Microsoft Excel 2
+XLS3	*	xls	Microsoft Excel 3
+XLS4	*	xls	Microsoft Excel 4
+XLS5	*	xls	Microsoft Excel 5/95
+XLS8	*	xls	Microsoft Excel 97-2004
+SLD3	PPT3	ppt	PowerPoint 3-4
+SLD8	PPT3	ppt	PowerPoint 97-2004
+WPD1	*	wpd	WordPerfect for Mac 1
+WPD2	*	wpd	WordPerfect for Mac 2
+WPD3	*	wpd	WordPerfect for Mac 3
+AIFF	*	aiff	AIFF sound
+AIFC	*	aifc	AIFF-C sound
+WAVE	*	wav	Windows sound
+ULAW	*	au	Sun/NeXT sound
+Midi	*	mid	MIDI music
+MIDI	*	mid	MIDI music
+MooV	*	mov	QuickTime movie
+MPEG	*	mpg	MPEG movie
+VfW_	*	avi	Video for Windows
+SIT!	*	sit	StuffIt archive
+SITD	*	sit	StuffIt archive
+SIT5	*	sit	StuffIt 5 archive
+PACT	*	cpt	Compact Pro archive
+ZIP_	*	zip	ZIP archive
