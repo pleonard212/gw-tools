@@ -40,6 +40,10 @@ function extract
 	# Extract recursively
 	mkdir -p "$name-files"
 	cp2 extract --preserve=adf --no-interactive --exdir="$name-files" "$img"  2>&1 | tee -a "$log_extract"
+	if grep -q "not overwriting" "$log_extract"
+	then
+		echo "WARNING: some files were skipped (name clash or already extracted), see $log_extract"
+	fi
 }
 
 
